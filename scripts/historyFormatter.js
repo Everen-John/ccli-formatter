@@ -40,46 +40,36 @@ container.appendChild(pElement)
 container.appendChild(helpline)
 container.appendChild(creation)
 const delay = ms => new Promise(res => setTimeout(res, ms));
-const inject = () => {
-    const parentElement = document.getElementById("ModalSongInfo")
-
-    let reported_check = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.margin-bottom-1r.flex-center-start > span > div")
-    let title
-    let author
-    let copyrights
-    let ccli
-
-    if (reported_check) {
-        title = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.medium-flex-center-between > div.flex-center-start > h4").innerText
-        author = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.grid-x.grid-margin-x > div > div > div:nth-child(1)").innerText.replace("AUTHORS\n", "")
-        copyrights = getCopyright()
-        ccli = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.grid-x.grid-margin-x > div > div > div:nth-child(2)").innerText.replace("CCLI SONG #\n", "")
-
-    }
-    else {
-        title = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.medium-flex-center-between > div.flex-center-start > h4").innerText
-        author = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.grid-x.grid-margin-x > div > div > div:nth-child(1)").innerText.replace("AUTHORS\n", "")
-        copyrights = getCopyright()
-        ccli = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.grid-x.grid-margin-x > div > div > div:nth-child(2)").innerText.replace("CCLI SONG #\n", "")
-
-    }
-
-    pElement.innerText = `${title} - ${author}
-        ${copyrights}
-        Used by Permission, CCLI #${ccli}`
-    parentElement.appendChild(container)
+// Each field in the modal is a block whose first child holds an uppercase label
+// (e.g. "Authors", "CCLI Song #", "Copyrights") followed by the value.
+const getField = (modal, label) => {
+    const labelEl = [...modal.querySelectorAll("div.uppercase")]
+        .find(el => el.textContent.trim().toLowerCase() === label.toLowerCase())
+    if (!labelEl) return null
+    const block = labelEl.parentElement.parentElement
+    // innerText = "LABEL\nvalue line 1\nvalue line 2..." -> drop the label line
+    return block.innerText.split("\n").slice(1).map(s => s.trim()).filter(Boolean)
 }
 
-const getCopyright = () => {
-    let copyrightElement
-    let thirdRow = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.grid-x.grid-margin-x > div > div > div:nth-child(4) > div:nth-child(1)")
-    if (thirdRow.textContent.toLowerCase() === "lyrics preview") {
-        copyrightElement = document.querySelector("#ModalSongInfo > div:nth-child(2) > div:nth-child(1) > div.grid-x.grid-margin-x > div > div > div:nth-child(5) > div:nth-child(2)")
+const inject = () => {
+    const modal = document.getElementById("ModalSongInfo")
+    if (!modal || !modal.open) return // modal not showing; nothing to do
+
+    const modalBox = modal.querySelector(".modal-box")
+    const titleEl = modal.querySelector(".modal-box h3")
+    const author = getField(modal, "Authors")
+    const ccli = getField(modal, "CCLI Song #")
+    const copyrights = getField(modal, "Copyrights")
+    if (!modalBox || !titleEl || !author || !ccli || !copyrights) return // still loading
+
+    pElement.innerText = `${titleEl.innerText.trim()} - ${author.join(", ")}
+        ${copyrights[0]}
+        Used by Permission, CCLI #${ccli[0]}`
+
+    if (container.parentElement !== modalBox) {
+        const actions = modalBox.querySelector(".modal-action")
+        modalBox.insertBefore(container, actions)
     }
-    else {
-        copyrightElement = document.querySelector("#ModalSongInfo > div > div:nth-child(1) > div.grid-x.grid-margin-x > div > div > div:nth-child(4) > div:nth-child(2)")
-    }
-    return copyrightElement.innerText.split("\n")[0]
 }
 
 const init = async () => {
